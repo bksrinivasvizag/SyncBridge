@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SyncBridge.Desktop.ViewModels"
+        x:Class="SyncBridge.Desktop.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Icon="/Assets/syncbridge.ico"
+        Width="560" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource PanelBrush}">
+  <StackPanel Margin="20" Spacing="14">
+    <TextBlock Classes="h1" Text="Settings" />
+    <Border Classes="card">
+      <StackPanel Spacing="10">
+        <CheckBox IsChecked="{Binding StartWithSystem}" IsEnabled="{Binding StartupSupported}">
+          <TextBlock Text="{Binding StartupLabel}" TextWrapping="Wrap" />
+        </CheckBox>
+        <CheckBox IsChecked="{Binding CloseToTray}">
+          <TextBlock TextWrapping="Wrap" Text="Keep running in the tray when the window is closed (needed for automatic sync)" />
+        </CheckBox>
+        <CheckBox IsChecked="{Binding AutoPaused}" Content="Pause all automatic sync" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Keep log files for" VerticalAlignment="Center" />
+          <NumericUpDown Value="{Binding LogDays}" Minimum="1" Maximum="3650" FormatString="0" Width="120" />
+          <TextBlock Text="days" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" Foreground="#EF4444" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h2" Text="Jobs backup" />
+        <TextBlock TextWrapping="Wrap" FontSize="12"
+                   Text="Keep a copy of your jobs outside SyncBridge, so a new installation or another computer can get them back. Backups hold job settings only, not cloud sign-ins." />
+        <CheckBox IsChecked="{Binding AutoBackup}">
+          <TextBlock TextWrapping="Wrap" Text="Save a backup automatically whenever I add, change or delete a job" />
+        </CheckBox>
+        <StackPanel Spacing="2">
+          <TextBlock Classes="caption" Text="AUTOMATIC BACKUPS GO TO" />
+          <SelectableTextBlock Text="{Binding BackupFolder}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding BackupStatus}" TextWrapping="Wrap" />
+        </StackPanel>
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+          <Button Content="Change folder…" Command="{Binding ChangeBackupFolderCommand}"
+                  ToolTip.Tip="Tip: choose a folder in OneDrive or on another drive, so the backup survives a broken computer" />
+          <Button Content="Open folder" Command="{Binding OpenBackupFolderCommand}" />
+        </WrapPanel>
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+          <Button Classes="accent" Content="Back up now…" Command="{Binding BackupNowCommand}" />
+          <Button Content="Restore from backup…" Command="{Binding RestoreCommand}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding BackupMessage}" TextWrapping="Wrap" FontSize="12"
+                   IsVisible="{Binding BackupMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="caption" Text="JOBS, SYNC STATE AND LOGS ARE STORED IN" />
+        <SelectableTextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" />
+        <Button Content="Open folder" Command="{Binding OpenDataFolderCommand}" />
+      </StackPanel>
+    </Border>
+    <Button Content="Close" HorizontalAlignment="Right" MinWidth="90" Click="OnClose" IsCancel="True" IsDefault="True" />
+  </StackPanel>
+</Window>

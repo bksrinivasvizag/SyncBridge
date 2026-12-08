@@ -1,0 +1,106 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SyncBridge.Desktop.ViewModels"
+        xmlns:rc="using:SyncBridge.Core.Rclone"
+        x:Class="SyncBridge.Desktop.Views.CloudAccountsWindow"
+        x:DataType="vm:CloudAccountsViewModel"
+        Title="Cloud accounts"
+        Icon="/Assets/syncbridge.ico"
+        Width="760" Height="640" MinWidth="600" MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource PanelBrush}">
+  <DockPanel Margin="20">
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+      <Button Content="Refresh" Command="{Binding LoadCommand}" />
+      <Button Grid.Column="1" Content="Close" Click="OnClose" IsCancel="True" MinWidth="90" />
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="12">
+      <TextBlock Classes="h1" Text="Cloud accounts" />
+      <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
+                 Text="SyncBridge reaches OneDrive and Google Drive through rclone, a free and widely used tool. You sign in on the provider's own web page; SyncBridge never sees your password." />
+
+      <!-- rclone missing -->
+      <Border Classes="warn" IsVisible="{Binding !RcloneReady}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding RcloneStatus}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock TextWrapping="Wrap" Text="Press Install rclone (or run this command in a terminal), then press Refresh:" />
+          <SelectableTextBlock Text="{Binding InstallCommand}" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent" Content="Install rclone" Command="{Binding InstallRcloneCommand}" />
+            <Button Content="Download page" Command="{Binding OpenDownloadPageCommand}" />
+            <Button Content="I already have rclone…" Command="{Binding LocateRcloneCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="muted" Text="{Binding RcloneStatus}" IsVisible="{Binding RcloneReady}" TextTrimming="CharacterEllipsis" />
+
+      <!-- Add -->
+      <Border Classes="card" IsVisible="{Binding RcloneReady}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Add an account" />
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock Text="Name (optional)" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBox Grid.Column="1" Text="{Binding NewName}" Watermark="Leave empty for onedrive / gdrive" MaxWidth="280" HorizontalAlignment="Left" Width="280" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="accent" Content="Add OneDrive" Command="{Binding AddOneDriveCommand}" />
+            <Button Classes="accent" Content="Add Google Drive" Command="{Binding AddGoogleDriveCommand}" />
+            <Button Content="Other service…" Command="{Binding AddOtherCommand}"
+                    ToolTip.Tip="Dropbox, Box, pCloud, S3, SFTP and more, set up in rclone's own terminal wizard" />
+            <Button Content="Cancel" Command="{Binding CancelAddCommand}" IsVisible="{Binding Busy}" />
+          </StackPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding Busy}" MinHeight="4" />
+          <Border Classes="hint" IsVisible="{Binding HasSignInUrl}">
+            <StackPanel Spacing="6">
+              <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"
+                         Text="Sign in on the page that opened in your web browser, then come back here." />
+              <TextBlock TextWrapping="Wrap" FontSize="12"
+                         Text="No sign-in page? Click the button below, or paste the link into your browser on this computer." />
+              <Button Classes="accent" Content="Open sign-in page" Command="{Binding OpenSignInPageCommand}" />
+              <SelectableTextBlock Text="{Binding SignInUrl}" FontSize="11" TextWrapping="Wrap"
+                                   FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+            </StackPanel>
+          </Border>
+          <Expander Header="Google Drive: use your own Google access key (recommended)" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="8">
+              <TextBlock TextWrapping="Wrap" FontSize="12"
+                         Text="rclone's shared Google access key is being retired during 2026, so Google Drive accounts added without your own key may stop working. Create a free key in Google Cloud (about 10 minutes), paste it here, then press Add Google Drive. OneDrive does not need this." />
+              <Button Content="How to create the key" Command="{Binding OpenGoogleKeyHelpCommand}" Padding="10,4" FontSize="12" />
+              <TextBox Text="{Binding GoogleClientId}" Watermark="Client ID (ends in .apps.googleusercontent.com)" />
+              <TextBox Text="{Binding GoogleClientSecret}" Watermark="Client secret" PasswordChar="•" />
+            </StackPanel>
+          </Expander>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="caption" Text="ACCOUNTS ON THIS COMPUTER" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Remove" Command="{Binding RemoveCommand}" />
+      </Grid>
+      <Border Grid.Row="1" Classes="card" Padding="0" Margin="0,8,0,0" MinHeight="80">
+        <Panel>
+          <ListBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Selected}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="rc:CloudAccount">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="{Binding TypeDisplay}" FontWeight="SemiBold" Width="160" />
+                  <TextBlock Text="{Binding Name}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock IsVisible="{Binding NoAccounts}" Classes="muted" Margin="14" Text="No accounts yet." />
+        </Panel>
+      </Border>
+      <TextBlock Grid.Row="2" Classes="caption" Text="MESSAGES" Margin="0,12,0,6" IsVisible="{Binding Output, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBox Grid.Row="3" Text="{Binding Output}" IsReadOnly="True" TextWrapping="Wrap" Height="120"
+               FontFamily="Cascadia Mono, Consolas, Menlo, monospace" FontSize="12"
+               IsVisible="{Binding Output, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Grid>
+  </DockPanel>
+</Window>

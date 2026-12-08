@@ -1,0 +1,326 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SyncBridge.Desktop.ViewModels"
+        x:Class="SyncBridge.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="SyncBridge"
+        Icon="/Assets/syncbridge.ico"
+        Width="1120" Height="720" MinWidth="860" MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PanelBrush}">
+  <DockPanel>
+
+    <!-- Top bar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Image Source="/Assets/syncbridge.png" Width="28" Height="28" />
+          <TextBlock Text="SyncBridge" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <ToggleButton IsChecked="{Binding AutoPaused}" ToolTip.Tip="Stop all automatic runs until you turn this off">
+            <TextBlock Text="Pause auto-sync" />
+          </ToggleButton>
+          <Button Content="Sync all" Command="{Binding SyncAllCommand}" ToolTip.Tip="Run every job now, one after another" />
+          <Button Content="Cloud accounts" Command="{Binding OpenCloudAccountsCommand}" />
+          <Button Content="Logs" Command="{Binding OpenLogsCommand}" ToolTip.Tip="Open the folder with the log files" />
+          <Button Content="Settings" Command="{Binding OpenSettingsCommand}" />
+          <Button Classes="accent" Content="+ New job" Command="{Binding NewJobCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="300,*">
+
+      <!-- Job list -->
+      <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Classes="caption" Text="JOBS" Margin="16,14,16,6" />
+          <ListBox Grid.Row="1" ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}"
+                   Background="Transparent" Margin="6,0">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:JobViewModel">
+                <Grid ColumnDefinitions="Auto,*" Margin="2,6">
+                  <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Top" Margin="0,5,10,0" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" Text="{Binding ModeText}" />
+                    <TextBlock Classes="muted" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                    <ProgressBar IsVisible="{Binding IsRunning}" Value="{Binding ProgressValue}"
+                                 IsIndeterminate="{Binding ProgressIndeterminate}" MinHeight="3" Height="3" Margin="0,4,0,0" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Grid.Row="1" IsVisible="{Binding HasNoJobs}" Classes="muted" TextWrapping="Wrap"
+                     Margin="16,8" Text="No jobs yet." />
+        </Grid>
+      </Border>
+
+      <!-- Empty state -->
+      <StackPanel Grid.Column="1" IsVisible="{Binding !HasSelection}" HorizontalAlignment="Center"
+                  VerticalAlignment="Center" Spacing="14" MaxWidth="460">
+        <Image Source="/Assets/syncbridge.png" Width="72" Height="72" />
+        <TextBlock Classes="h1" Text="Keep your folders in sync" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="Create a job to back up or sync a folder to an external hard disk, OneDrive or Google Drive." />
+        <Button Classes="accent" Content="+ New job" Command="{Binding NewJobCommand}" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Selected job -->
+      <ContentControl Grid.Column="1" Content="{Binding SelectedJob}" IsVisible="{Binding HasSelection}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:JobViewModel">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" Margin="24,18,24,16">
+
+              <!-- Title -->
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="h1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" FontSize="13">
+                    <Run Text="{Binding ModeText}" FontWeight="SemiBold" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding ModeExplanation}" />
+                  </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                  <Button Content="Edit" Command="{Binding EditCommand}" />
+                  <Button Content="Delete" Command="{Binding DeleteCommand}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Locations -->
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" Margin="0,16,0,0">
+                <Border Classes="card">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="caption">
+                      <Run Text="{Binding LeftCaption}" />
+                      <Run Text=" · " />
+                      <Run Text="{Binding LeftKind}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding LeftDisplay}" TextWrapping="Wrap" FontSize="14" />
+                  </StackPanel>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding ModeGlyph}" FontSize="26" Margin="14,0"
+                           VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
+                <Border Grid.Column="2" Classes="card">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="caption">
+                      <Run Text="{Binding RightCaption}" />
+                      <Run Text=" · " />
+                      <Run Text="{Binding RightKind}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding RightDisplay}" TextWrapping="Wrap" FontSize="14" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- Actions -->
+              <Grid Grid.Row="2" ColumnDefinitions="Auto,*" Margin="0,16,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Analyze" Command="{Binding AnalyzeCommand}"
+                          ToolTip.Tip="Preview what a sync would do. Nothing is changed." />
+                  <Button Classes="accent" Content="Sync now" Command="{Binding SyncCommand}" />
+                  <Button Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Classes="muted" Text="{Binding AutoText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" Text="{Binding HistoryText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="muted" Text="{Binding ExcludeText}" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="Files and folders this job leaves out. Change them with Edit, or select files under Changes and press Exclude." />
+                </StackPanel>
+              </Grid>
+
+              <!-- Status and progress -->
+              <Border Grid.Row="3" Classes="card" Margin="0,14,0,0" Padding="12,10">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ProgressBar IsVisible="{Binding IsRunning}" Value="{Binding ProgressValue}"
+                               IsIndeterminate="{Binding ProgressIndeterminate}" MinHeight="6" />
+                  <TextBlock IsVisible="{Binding IsRunning}" Classes="muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Row="4" Classes="warn" Margin="0,10,0,0" IsVisible="{Binding SafetyWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="⚠ Safety check: " FontWeight="SemiBold" />
+                  <Run Text="{Binding SafetyWarning}" />
+                  <Run Text=" Sync will ask before deleting." />
+                </TextBlock>
+              </Border>
+
+              <!-- Changes and log -->
+              <TabControl Grid.Row="5" Margin="0,8,0,0" Padding="0,6,0,0">
+                <TabItem Header="Changes" FontSize="15">
+                  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*">
+                    <TextBlock Classes="caption" Text="{Binding ChangesTitle}" />
+                    <TextBlock Grid.Row="1" Text="{Binding PlanSummary}" Margin="0,4,0,8" TextWrapping="Wrap" />
+
+                    <!-- View choice -->
+                    <WrapPanel Grid.Row="2" ItemSpacing="14" LineSpacing="4" Margin="0,0,0,8" IsVisible="{Binding HasPlan}">
+                      <TextBlock Classes="muted" Text="Show as:" VerticalAlignment="Center" />
+                      <RadioButton Content="Folders (all files)" IsChecked="{Binding IsTreeView}" />
+                      <RadioButton Content="List of changes" IsChecked="{Binding IsListView}" />
+                      <CheckBox Content="Changes only" IsChecked="{Binding TreeChangesOnly}" IsVisible="{Binding IsTreeView}"
+                                ToolTip.Tip="Hide files that are already in sync" />
+                    </WrapPanel>
+
+                    <!-- Folder view: totals and tick actions -->
+                    <StackPanel Grid.Row="3" Spacing="6" Margin="0,0,0,8" IsVisible="{Binding IsTreeView}">
+                      <TextBlock Text="{Binding TreeTotals}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                 IsVisible="{Binding TreeTotals, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding HasPlan}">
+                        <Button Content="Exclude ticked" Command="{Binding ExcludeTickedCommand}" Padding="10,4" FontSize="12"
+                                ToolTip.Tip="Always leave the ticked folders and files out of this job" />
+                        <Button Content="Skip ticked this time" Command="{Binding SkipTickedCommand}" Padding="10,4" FontSize="12"
+                                ToolTip.Tip="Leave the changes in the ticked items out of the next sync only" />
+                        <Button Content="Clear ticks" Command="{Binding ClearTicksCommand}" Padding="10,4" FontSize="12" />
+                        <Button Content="Collapse all" Command="{Binding CollapseAllCommand}" Padding="10,4" FontSize="12" />
+                        <TextBlock Classes="muted" Text="{Binding TickSummary}" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="12" />
+                      </WrapPanel>
+                    </StackPanel>
+
+                    <!-- List view: skip / exclude the selected files -->
+                    <WrapPanel Grid.Row="4" ItemSpacing="6" LineSpacing="6" Margin="0,0,0,8" IsVisible="{Binding IsListView}">
+                      <TextBlock Classes="muted" Text="Selected files:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                      <Button Content="{Binding SkipButtonText}" Command="{Binding SkipSelectedCommand}" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="Leave the selected files out of the next sync only" />
+                      <Button Content="Exclude file" Command="{Binding ExcludeFilesCommand}" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="Always leave these files out of this job" />
+                      <Button Content="Exclude folder" Command="{Binding ExcludeFoldersCommand}" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="Always leave out the folders these files are in, with everything inside" />
+                      <Button Content="Exclude file type" Command="{Binding ExcludeTypesCommand}" Padding="10,4" FontSize="12"
+                              ToolTip.Tip="Always leave out every file with the same extension, such as .mp4" />
+                      <TextBlock Classes="muted" Text="Tip: Ctrl+click or Shift+click to select several; right-click for the same choices."
+                                 VerticalAlignment="Center" Margin="6,0,0,0" FontSize="11" />
+                    </WrapPanel>
+
+                    <Border Grid.Row="5" Classes="hint" Margin="0,0,0,8" IsVisible="{Binding SkipNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding SkipNote}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Content="Undo skips" Command="{Binding ClearSkipsCommand}" Padding="10,3" FontSize="12" />
+                      </Grid>
+                    </Border>
+
+                    <Border Grid.Row="6" Classes="card" Padding="0">
+                      <Panel>
+                      <!-- Folder view: name | left side | what happens | right side -->
+                      <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsTreeView}">
+                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="12,8,16,8">
+                          <Grid ColumnDefinitions="*,200,120,200">
+                            <TextBlock Classes="caption" Text="NAME" VerticalAlignment="Bottom" />
+                            <StackPanel Grid.Column="1" Spacing="1" ToolTip.Tip="{Binding LeftDisplay}">
+                              <TextBlock Classes="caption" Text="{Binding LeftCaption}" />
+                              <TextBlock Classes="muted" Text="{Binding LeftDisplay}" TextTrimming="CharacterEllipsis" FontSize="11" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Classes="caption" Text="{Binding ModeGlyph}" FontSize="15"
+                                       HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                            <StackPanel Grid.Column="3" Spacing="1" ToolTip.Tip="{Binding RightDisplay}">
+                              <TextBlock Classes="caption" Text="{Binding RightCaption}" />
+                              <TextBlock Classes="muted" Text="{Binding RightDisplay}" TextTrimming="CharacterEllipsis" FontSize="11" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                        <TreeView Grid.Row="1" ItemsSource="{Binding TreeRoots}" Background="Transparent">
+                          <TreeView.Styles>
+                            <Style Selector="TreeViewItem" x:DataType="vm:ChangeTreeNode">
+                              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                            </Style>
+                            <!-- Let each row use the full width, so the left/right columns line up at every level. -->
+                            <Style Selector="TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter">
+                              <Setter Property="HorizontalAlignment" Value="Stretch" />
+                              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                          </TreeView.Styles>
+                          <TreeView.ItemTemplate>
+                            <TreeDataTemplate x:DataType="vm:ChangeTreeNode" ItemsSource="{Binding Children}">
+                              <Grid ColumnDefinitions="Auto,Auto,*,200,120,200" Opacity="{Binding RowOpacity}"
+                                    Background="Transparent" ToolTip.Tip="{Binding ToolTipText}">
+                                <CheckBox IsChecked="{Binding IsChecked}" IsVisible="{Binding CanCheck}" IsThreeState="False"
+                                          MinWidth="0" Padding="0" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <Path Grid.Column="1" IsVisible="{Binding IsFolder}" Fill="{Binding Brush}" Width="17" Height="14"
+                                      Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center"
+                                      Data="M1,3 C1,2 1.5,1.5 2.5,1.5 L7,1.5 L9,3.5 L17.5,3.5 C18.5,3.5 19,4 19,5 L19,15 C19,16 18.5,16.5 17.5,16.5 L2.5,16.5 C1.5,16.5 1,16 1,15 Z" />
+                                <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           FontWeight="{Binding IsFolder, Converter={x:Static vm:Converters.BoldIfTrue}}" />
+                                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding LeftText}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Glyph}" Foreground="{Binding Brush}" FontWeight="Bold" IsVisible="{Binding !IsFolder}" />
+                                  <TextBlock Text="{Binding ActionText}" Foreground="{Binding Brush}" FontSize="12" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="5" Classes="muted" Text="{Binding RightText}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                              </Grid>
+                            </TreeDataTemplate>
+                          </TreeView.ItemTemplate>
+                        </TreeView>
+                      </Grid>
+
+                      <!-- List view -->
+                      <ListBox ItemsSource="{Binding Changes}" Selection="{Binding ChangeSelection}" SelectionMode="Multiple"
+                               Background="Transparent" IsVisible="{Binding IsListView}">
+                        <ListBox.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="{Binding SkipButtonText}" Command="{Binding SkipSelectedCommand}" />
+                            <Separator />
+                            <MenuItem Header="Always exclude these files" Command="{Binding ExcludeFilesCommand}" />
+                            <MenuItem Header="Always exclude their folders" Command="{Binding ExcludeFoldersCommand}" />
+                            <MenuItem Header="Always exclude this file type" Command="{Binding ExcludeTypesCommand}" />
+                          </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ChangeItemViewModel">
+                            <Grid ColumnDefinitions="28,110,*,Auto" Opacity="{Binding RowOpacity}">
+                              <TextBlock Text="{Binding Glyph}" Foreground="{Binding Brush}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding What}" Foreground="{Binding Brush}" VerticalAlignment="Center" FontSize="13" />
+                              <StackPanel Grid.Column="2" Spacing="1">
+                                <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="muted" Text="{Binding Reason}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="12,0,4,0" Spacing="1">
+                                <TextBlock Classes="muted" Text="{Binding Size}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding SkipLabel}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                           Foreground="#F59E0B" IsVisible="{Binding IsSkipped}" />
+                              </StackPanel>
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                      </Panel>
+                    </Border>
+                  </Grid>
+                </TabItem>
+                <TabItem Header="Log" FontSize="15">
+                  <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="caption" Text="NEWEST FIRST" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Content="Clear" Command="{Binding ClearLogCommand}" Padding="10,3" FontSize="12" />
+                    </Grid>
+                    <Border Grid.Row="1" Classes="card" Padding="0" Margin="0,8,0,0">
+                      <ListBox ItemsSource="{Binding LogLines}" Background="Transparent">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:LogItemViewModel">
+                            <Border BorderBrush="{Binding Brush}" BorderThickness="3,0,0,0" Padding="8,0,0,0">
+                              <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12"
+                                                   FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+                            </Border>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </Border>
+                  </Grid>
+                </TabItem>
+              </TabControl>
+            </Grid>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Grid>
+  </DockPanel>
+</Window>

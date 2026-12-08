@@ -1,0 +1,141 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SyncBridge.Desktop.ViewModels"
+        xmlns:views="using:SyncBridge.Desktop.Views"
+        x:Class="SyncBridge.Desktop.Views.JobEditorWindow"
+        x:DataType="vm:JobEditorViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="/Assets/syncbridge.ico"
+        Width="900" Height="760" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource PanelBrush}">
+  <DockPanel>
+    <!-- Buttons -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Error}" Foreground="#EF4444" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+          <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="90" />
+          <Button Classes="accent" Content="Save job" Command="{Binding SaveCommand}" IsDefault="True" MinWidth="110" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="20" Spacing="16">
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="JOB NAME" />
+          <TextBox Text="{Binding Name}" Watermark="For example: Photos to external drive" />
+        </StackPanel>
+
+        <!-- Mode -->
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="WHAT SHOULD THIS JOB DO?" />
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <RadioButton IsChecked="{Binding IsBackup}">
+                <StackPanel>
+                  <TextBlock Text="Backup" FontWeight="SemiBold" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Copy new and changed files from the first folder to the second. Nothing is ever deleted in the second folder." />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton IsChecked="{Binding IsMirror}">
+                <StackPanel>
+                  <TextBlock Text="Mirror" FontWeight="SemiBold" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Make the second folder an exact copy of the first. Files you delete in the first folder are also removed from the second." />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton IsChecked="{Binding IsTwoWay}">
+                <StackPanel>
+                  <TextBlock Text="Two-way sync" FontWeight="SemiBold" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Keep both folders the same. New, changed and deleted files on either side are copied to the other side." />
+                </StackPanel>
+              </RadioButton>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Locations -->
+        <Grid ColumnDefinitions="*,16,*">
+          <views:LocationEditorView DataContext="{Binding Left}" />
+          <views:LocationEditorView Grid.Column="2" DataContext="{Binding Right}" />
+        </Grid>
+
+        <StackPanel Spacing="6" IsVisible="{Binding IsTwoWay}">
+          <TextBlock Classes="caption" Text="WHEN THE SAME FILE CHANGED ON BOTH SIDES" />
+          <ComboBox ItemsSource="{Binding ConflictChoices}" SelectedIndex="{Binding ConflictIndex}" MinWidth="380" />
+        </StackPanel>
+
+        <!-- Automatic runs -->
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="RUN AUTOMATICALLY" />
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <CheckBox IsChecked="{Binding AutoOnChange}"
+                        Content="When files change (watches folders on this computer and on external drives)" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox IsChecked="{Binding AutoEvery}" Content="Every" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding AutoEveryMinutes}" Minimum="1" Maximum="10080" Increment="15"
+                               FormatString="0" Width="130" IsEnabled="{Binding AutoEvery}" />
+                <TextBlock Text="minutes" VerticalAlignment="Center" />
+              </StackPanel>
+              <CheckBox IsChecked="{Binding AutoOnDriveConnect}" Content="When the external drive is plugged in" />
+              <CheckBox IsChecked="{Binding AutoOnStartup}" Content="When SyncBridge starts" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Automatic runs happen while SyncBridge is open or in the tray. Turn on start at sign-in in Settings." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Safety -->
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="SAFETY" />
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox IsChecked="{Binding KeepHistory}" Content="Keep deleted and replaced files for" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding HistoryDays}" Minimum="1" Maximum="3650" FormatString="0" Width="120"
+                               IsEnabled="{Binding KeepHistory}" />
+                <TextBlock Text="days (in a .syncdata folder on each side)" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Ask before deleting more than" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding MaxDeletePercent}" Minimum="1" Maximum="100" FormatString="0" Width="110" />
+                <TextBlock Text="% of the files on a side (automatic runs stop instead)" VerticalAlignment="Center" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Exclusions -->
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="SKIP THESE FILES AND FOLDERS" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Content="Add folder…" Command="{Binding AddExcludedFolderCommand}" ToolTip.Tip="Browse to a folder to leave out" />
+            <Button Content="Add file…" Command="{Binding AddExcludedFileCommand}" ToolTip.Tip="Browse to a file to leave out" />
+            <ComboBox ItemsSource="{Binding CommonExcludes}" SelectedItem="{Binding SelectedPreset}"
+                      PlaceholderText="Add common…" MinWidth="200">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:JobEditorViewModel+ExcludePreset">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </WrapPanel>
+          <TextBlock Classes="muted" Text="{Binding ExcludeNote}" TextWrapping="Wrap"
+                     IsVisible="{Binding ExcludeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBox Text="{Binding ExcludesText}" AcceptsReturn="True" TextWrapping="NoWrap" Height="150"
+                   FontFamily="Cascadia Mono, Consolas, Menlo, monospace" FontSize="12" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="One rule per line. A name such as Thumbs.db or *.tmp is skipped in every folder. A rule starting with / such as /AppData is a path from the top of the job's folder. * matches part of a name, ** matches across folders." />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

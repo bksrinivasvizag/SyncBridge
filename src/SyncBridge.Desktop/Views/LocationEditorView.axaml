@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SyncBridge.Desktop.ViewModels"
+             xmlns:rc="using:SyncBridge.Core.Rclone"
+             x:Class="SyncBridge.Desktop.Views.LocationEditorView"
+             x:DataType="vm:LocationEditorViewModel">
+  <Border Classes="card">
+    <StackPanel Spacing="10">
+      <TextBlock Classes="h2" Text="{Binding Title}" />
+
+      <WrapPanel Orientation="Horizontal" ItemSpacing="16">
+        <RadioButton Content="Folder" IsChecked="{Binding IsFolder}" />
+        <RadioButton Content="External drive" IsChecked="{Binding IsDrive}" />
+        <RadioButton Content="OneDrive / Google Drive" IsChecked="{Binding IsCloud}" />
+      </WrapPanel>
+
+      <!-- Folder on this computer -->
+      <StackPanel Spacing="8" IsVisible="{Binding IsFolder}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding FolderPath}" Watermark="Folder path, e.g. D:\Photos" />
+          <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseFolderCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <Border Classes="hint" IsVisible="{Binding HasDriveHint}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding DriveHint}" TextWrapping="Wrap" FontSize="12" />
+            <Button Content="Use as external drive" Command="{Binding UseExternalDriveCommand}" FontSize="12" Padding="10,4" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- External drive -->
+      <StackPanel Spacing="8" IsVisible="{Binding IsDrive}">
+        <Grid ColumnDefinitions="*,Auto">
+          <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Choose a drive">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriveOption">
+                <TextBlock Text="{Binding Display}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshDrivesListCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding SubPath}" Watermark="Folder on the drive (empty = whole drive)" />
+          <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseOnDriveCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <TextBlock Classes="muted" Text="{Binding DriveStatus}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Cloud -->
+      <StackPanel Spacing="8" IsVisible="{Binding IsCloud}">
+        <Border Classes="warn" IsVisible="{Binding RcloneMissing}">
+          <TextBlock TextWrapping="Wrap" FontSize="12"
+                     Text="Cloud folders need the free tool rclone. Open Cloud accounts to set it up and sign in to OneDrive or Google Drive." />
+        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Choose a cloud account">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="rc:CloudAccount">
+                <TextBlock Text="{Binding Display}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="1" Content="Cloud accounts…" Command="{Binding ManageAccountsCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding CloudPath}" Watermark="Cloud folder (empty = top folder)" />
+          <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseCloudCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <TextBlock Classes="muted" IsVisible="{Binding NoAccounts}" TextWrapping="Wrap"
+                   Text="No cloud accounts yet. Press Cloud accounts… to add OneDrive or Google Drive." />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>
