@@ -1,5 +1,15 @@
 # SyncBridge
 
+## Download SyncBridge 0.2.0
+
+| Computer | Download |
+|---|---|
+| **Windows** (installer) | [SyncBridge-Setup-0.2.0.exe](https://github.com/bksrinivasvizag/SyncBridge/releases/download/v0.2.0/SyncBridge-Setup-0.2.0.exe) |
+| **Windows** (portable, no install) | [SyncBridge-windows-x64.zip](https://github.com/bksrinivasvizag/SyncBridge/releases/download/v0.2.0/SyncBridge-windows-x64.zip) |
+| **Mac with Apple chip** (M1 and newer) | [SyncBridge-0.2.0-macos-arm64.dmg](https://github.com/bksrinivasvizag/SyncBridge/releases/download/v0.2.0/SyncBridge-0.2.0-macos-arm64.dmg) |
+
+Newer versions are on the [Releases page](https://github.com/bksrinivasvizag/SyncBridge/releases/latest). The Windows setup file is not code-signed; see **Install and uninstall** below.
+
 A desktop app for Windows and macOS that keeps folders in sync with an **external hard disk**,
 **OneDrive**, **Google Drive** or another folder. Modelled on how GoodSync works: jobs, a preview before
 anything changes, safe two-way sync, automatic runs, a history of every file it replaces or deletes, and a
